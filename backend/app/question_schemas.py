@@ -77,8 +77,31 @@ class QuestionIn(BaseModel):
         return self
 
 class QuestionPatch(BaseModel):
-    # PUT replaces the full question definition; PATCH is intentionally not provided.
-    pass
+    """Partial update. Omitted fields are preserved; explicit tag_ids=[] clears tags."""
+    model_config = ConfigDict(extra='forbid')
+    question_code: str | None = Field(default=None, min_length=1, max_length=40)
+    type: QuestionType | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+    content: str | None = Field(default=None, min_length=1)
+    difficulty: Difficulty | None = None
+    answer: Any = None
+    explanation: str | None = None
+    tag_ids: list[int] | None = Field(default=None, max_length=50)
+    programming: ProgrammingIn | None = None
+
+    @model_validator(mode='after')
+    def validate_patch(self):
+        provided = self.model_fields_set
+        if not provided:
+            raise ValueError('PATCH body must contain at least one field')
+        required = {'question_code', 'type', 'title', 'content', 'difficulty'}
+        if any(getattr(self, name) is None for name in required & provided):
+            raise ValueError('Required question fields cannot be null')
+        if 'tag_ids' in provided:
+            ids = self.tag_ids
+            if ids is None or len(set(ids)) != len(ids) or any(i < 1 for i in ids):
+                raise ValueError('tag_ids must be a list of unique positive integers')
+        return self
 
 class QuestionPublic(BaseModel):
     id: int

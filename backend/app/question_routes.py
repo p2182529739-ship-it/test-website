@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from .db import get_db
 from .models import User
 from .question_models import Question, QuestionTag, Tag, ProgrammingProblem, TestCase
-from .question_schemas import (QuestionIn, QuestionPublic, QuestionAdmin, Page, TagIn, TagOut)
+from .question_schemas import (QuestionIn, QuestionPatch, QuestionPublic, QuestionAdmin, Page, TagIn, TagOut)
 from .security import current_user, require_admin
 
 router = APIRouter(tags=['question-bank'])
@@ -154,6 +154,66 @@ def update_question(question_id: int, payload: QuestionIn, db: Session = Depends
             db.add(p)
             db.flush()
             db.add_all([TestCase(programming_problem_id=p.id, **tc.model_dump()) for tc in payload.programming.test_cases])
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail='Question code already exists or invalid reference')
+    db.refresh(q)
+    return serialize_question(db, q, True)
+
+@router.patch('/questions/{question_id}', response_model=QuestionAdmin)
+def patch_question(question_id: int, payload: QuestionPatch, db: Session = Depends(get_db),
+                   admin: User = Depends(require_admin)):
+    q = get_question(db, question_id)
+    provided = payload.model_fields_set
+    # Validate the resulting full question, not only the submitted fragment.
+    current_tag_ids = list(db.scalars(select(QuestionTag.tag_id).where(QuestionTag.question_id == q.id)).all())
+    old_programming = None
+    p = db.scalar(select(ProgrammingProblem).where(ProgrammingProblem.question_id == q.id))
+    if p:
+        cases = db.scalars(select(TestCase).where(TestCase.programming_problem_id == p.id).order_by(TestCase.id)).all()
+        old_programming = {
+            'allowed_languages': p.allowed_languages,
+            'time_limit_ms': p.time_limit_ms,
+            'memory_limit_kb': p.memory_limit_kb,
+            'test_cases': [{'input_data': c.input_data, 'expected_output': c.expected_output,
+                            'is_public': c.is_public, 'score': c.score} for c in cases],
+        }
+    merged = {
+        'question_code': q.question_code, 'type': q.type, 'title': q.title,
+        'content': q.content, 'difficulty': q.difficulty, 'answer': q.answer,
+        'explanation': q.explanation, 'tag_ids': current_tag_ids,
+        'programming': old_programming,
+    }
+    merged.update(payload.model_dump(exclude_unset=True))
+    # Pydantic raises 422 via FastAPI only for input parsing; validate merged state explicitly.
+    from pydantic import ValidationError
+    try:
+        validated = QuestionIn.model_validate(merged)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors(include_context=False, include_input=False))
+    if 'tag_ids' in provided:
+        require_tags(db, validated.tag_ids)
+    for name in ('question_code', 'type', 'title', 'content', 'difficulty', 'answer', 'explanation'):
+        if name in provided:
+            setattr(q, name, getattr(validated, name))
+    if 'tag_ids' in provided:
+        db.query(QuestionTag).filter(QuestionTag.question_id == q.id).delete(synchronize_session=False)
+        db.add_all([QuestionTag(question_id=q.id, tag_id=tid) for tid in validated.tag_ids])
+    if 'programming' in provided or 'type' in provided:
+        # Preserve programming configuration unless explicitly changed or type changed.
+        if p:
+            db.delete(p)
+            db.flush()
+        if validated.programming:
+            config = validated.programming
+            replacement = ProgrammingProblem(question_id=q.id, allowed_languages=config.allowed_languages,
+                                             time_limit_ms=config.time_limit_ms,
+                                             memory_limit_kb=config.memory_limit_kb)
+            db.add(replacement)
+            db.flush()
+            db.add_all([TestCase(programming_problem_id=replacement.id, **tc.model_dump()) for tc in config.test_cases])
+    try:
         db.commit()
     except IntegrityError:
         db.rollback()
