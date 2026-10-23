@@ -8,7 +8,7 @@ from .routes import router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)  # development only; use Alembic in production
+    # Database schema is managed by Alembic; do not create tables on startup
     yield
 
 app = FastAPI(title="Test WebSite API", version="0.1.0", lifespan=lifespan)

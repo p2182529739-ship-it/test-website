@@ -4,3 +4,16 @@ __pycache__/
 node_modules/
 dist/
 .venv/
+# Database backups
+*.dump
+
+# Temporary outputs
+res.txt
+
+# Local source backups
+*.bak
+*.phase1.bak
+
+# Python cache
+__pycache__/
+*.pyc
