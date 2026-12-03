@@ -1,0 +1,1067 @@
+================================================================================
+Test WebSite API 接口清单
+================================================================================
+
+更新日期：2026-11-25
+来源：FastAPI OpenAPI（与当前 backend 路由一致）
+在线调试：GET /api/docs
+机器可读：GET /api/openapi.json
+
+【阅读说明】
+1. 除健康检查与少数公开接口外，请求需带 Authorization: Bearer <JWT>。
+2. 管理接口一般要求 role=admin；标注「主管部门」的还需 supervisory 权限。
+3. 业务 API 均在 /api 下；另有 /health 供 Docker/负载均衡探针探测。
+4. 常见状态码：200/201 成功，204 无正文，422 校验失败；未登录/无权限多为 401/403。
+5. 题目 Excel 导入推荐：
+   GET  /api/questions/import/template     下载按题型分表模板（可插入题干图片）
+   POST /api/questions/import/excel/preview  预览解析并建批次
+   → 前端确认页编辑 → POST /api/questions/import/docx/commit 确认入库
+6. 本文件按业务域分组，便于联调；字段级请求/响应模型以 /api/docs 为准。
+7. 接口总数见文末；新增路由后请用 OpenAPI 重新导出本文件以保持同步。
+
+--------------------------------------------------------------------------------
+## 健康检查（2）
+--------------------------------------------------------------------------------
+
+域说明：运维探针，无需登录。
+
+GET     /api/health
+  名称：Api Health
+  说明：经 Nginx 公开路径的健康检查
+  响应：200
+
+GET     /health
+  名称：Health
+  说明：容器/负载均衡存活探针（不经 /api 前缀）
+  响应：200
+
+--------------------------------------------------------------------------------
+## 认证与当前用户（4）
+--------------------------------------------------------------------------------
+
+域说明：注册登录与当前用户；登录后携带 JWT。
+
+POST    /api/auth/login
+  名称：Login
+  说明：账号登录，返回 JWT（后续请求放 Authorization: Bearer）
+  响应：200,422
+
+POST    /api/auth/register
+  名称：Register
+  说明：学生注册（姓名、学号、班级、手机等）
+  响应：201,422
+
+POST    /api/auth/register/admin
+  名称：Register Admin
+  说明：管理员自助注册；若已有主管部门账号则进入待审
+  响应：201,422
+
+GET     /api/users/me
+  名称：Me
+  说明：当前登录用户基本信息与角色
+  响应：200
+
+--------------------------------------------------------------------------------
+## 管理员总览与账号（7）
+--------------------------------------------------------------------------------
+
+域说明：工作台与管理员账号生命周期；部分接口仅主管部门。
+
+GET     /api/admin/admin-registrations
+  名称：List Admin Registrations
+  说明：待审核管理员注册申请列表（主管部门）
+  响应：200,422
+
+POST    /api/admin/admin-registrations/{admin_id}/approve
+  名称：Approve Admin Registration
+  说明：通过管理员注册申请
+  响应：200,422
+
+POST    /api/admin/admin-registrations/{admin_id}/reject
+  名称：Reject Admin Registration
+  说明：拒绝管理员注册申请
+  响应：200,422
+
+GET     /api/admin/admins
+  名称：List Admins
+  说明：列出本组织管理员，供权限管理（主管部门）
+  响应：200
+
+POST    /api/admin/admins
+  名称：Create Admin Account
+  说明：主管部门直接创建已通过审核的普通管理员
+  响应：201,422
+
+PATCH   /api/admin/admins/{admin_id}/privilege
+  名称：Update Admin Privilege
+  说明：启停普通管理员登录权限（主管部门）
+  响应：200,422
+
+GET     /api/admin/overview
+  名称：Admin Overview
+  说明：管理端工作台概览（待办、考试与题库摘要等）
+  响应：200
+
+GET     /api/admin/roster
+  名称：List Roster
+  说明：本地花名册分页检索
+  响应：200
+
+GET     /api/admin/roster/batches
+  名称：List Roster Batches
+  说明：花名册导入历史
+  响应：200
+
+GET     /api/admin/roster/template
+  名称：Download Roster Template
+  说明：下载花名册 Excel 模板
+  响应：200
+
+POST    /api/admin/roster/import
+  名称：Import Roster
+  说明：导入 Excel/CSV 花名册并 upsert 班级
+  响应：200,422
+
+GET     /api/admin/student-registrations
+  名称：List Student Registrations
+  说明：学生自助注册审核列表
+  响应：200,422
+
+POST    /api/admin/student-registrations/{student_id}/approve
+  名称：Approve Student Registration
+  说明：通过学生注册并激活账号
+  响应：200,409
+
+POST    /api/admin/student-registrations/{student_id}/reject
+  名称：Reject Student Registration
+  说明：驳回学生注册申请
+  响应：200,409
+
+--------------------------------------------------------------------------------
+## 部门（5）
+--------------------------------------------------------------------------------
+
+域说明：部门树；公开列表用于注册下拉，管理接口需管理员。
+
+GET     /api/admin/departments  [departments]
+  名称：List Admin Departments
+  说明：管理部门树（管理端）
+  响应：200
+
+POST    /api/admin/departments  [departments]
+  名称：Create Department
+  说明：新建部门
+  响应：201,422
+
+DELETE  /api/admin/departments/{department_id}  [departments]
+  名称：Delete Department
+  说明：删除部门
+  响应：204,422
+
+PATCH   /api/admin/departments/{department_id}  [departments]
+  名称：Update Department
+  说明：更新部门名称/上级/排序等
+  响应：200,422
+
+GET     /api/departments  [departments]
+  名称：List Public Departments
+  说明：公开部门列表，供管理员注册下拉选择
+  响应：200
+
+--------------------------------------------------------------------------------
+## 组织：班级与学生（17）
+--------------------------------------------------------------------------------
+
+域说明：班级、学生花名册、学生资料与转班审批。
+
+GET     /api/admin/class-change-requests  [students]
+  名称：List Class Change Requests
+  说明：管理员查看转班申请
+  响应：200,422
+
+POST    /api/admin/class-change-requests/{request_id}/approve  [students]
+  名称：Approve Class Change
+  说明：通过转班申请
+  响应：200,422
+
+POST    /api/admin/class-change-requests/{request_id}/reject  [students]
+  名称：Reject Class Change
+  说明：拒绝转班申请
+  响应：200,422
+
+GET     /api/classes  [organization]
+  名称：List Classes
+  说明：班级列表（组织内）
+  响应：200
+
+POST    /api/classes  [organization]
+  名称：Create Class
+  说明：创建班级
+  响应：201,422
+
+DELETE  /api/classes/{class_id}  [organization]
+  名称：Delete Class
+  说明：删除班级
+  响应：204,422
+
+GET     /api/classes/{class_id}/members  [organization]
+  名称：List Class Members
+  说明：班级成员（学生）列表
+  响应：200,422
+
+POST    /api/classes/{class_id}/members  [organization]
+  名称：Add Class Members
+  说明：向班级批量添加学生
+  响应：200,422
+
+DELETE  /api/classes/{class_id}/members/{user_id}  [organization]
+  名称：Remove Class Member
+  说明：从班级移除一名学生
+  响应：204,422
+
+GET     /api/public/classes  [students]
+  名称：List Public Classes
+  说明：公开班级列表（注册/转班选择）
+  响应：200
+
+POST    /api/student/class-change-requests  [students]
+  名称：Request Class Change
+  说明：学生提交转班申请
+  响应：201,422
+
+GET     /api/student/profile  [students]
+  名称：Get Student Profile
+  说明：学生查看/维护个人资料
+  响应：200
+
+PATCH   /api/student/profile  [students]
+  名称：Update Student Profile
+  说明：学生更新个人资料
+  响应：200,422
+
+GET     /api/students  [organization]
+  名称：List Students
+  说明：本组织学生花名册
+  响应：200,422
+
+POST    /api/students  [organization]
+  名称：Create Student
+  说明：管理员创建学生账号
+  响应：201,422
+
+DELETE  /api/students/{user_id}  [organization]
+  名称：Delete Student
+  说明：永久删除学生账号（同组织管理员）
+  响应：204,422
+
+PATCH   /api/students/{user_id}  [organization]
+  名称：Update Student
+  说明：更新学生资料、班级、密码、启用状态等
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 题库：标签 / 题目（11）
+--------------------------------------------------------------------------------
+
+域说明：标签树与题目 CRUD；删除多为软删除进回收站。
+
+GET     /api/questions  [question-bank]
+  名称：List Questions
+  说明：题库分页列表（筛选题型/难度/标签等）
+  响应：200,422
+
+POST    /api/questions  [question-bank]
+  名称：Create Question
+  说明：新建题目（含编程配置、问答评分点等）
+  响应：201,422
+
+POST    /api/questions/batch-delete  [question-bank]
+  名称：Batch Delete Questions
+  说明：批量软删除；仍被引用的题目会跳过并返回失败明细
+  响应：200,422
+
+DELETE  /api/questions/{question_id}  [question-bank]
+  名称：Delete Question
+  说明：软删除：题目进入回收站（被试卷引用时会拦截）
+  响应：204,422
+
+GET     /api/questions/{question_id}  [question-bank]
+  名称：Question Detail
+  说明：题目详情（管理员见完整；学生侧为公开视图）
+  响应：200,422
+
+PATCH   /api/questions/{question_id}  [question-bank]
+  名称：Patch Question
+  说明：部分更新题目
+  响应：200,422
+
+PUT     /api/questions/{question_id}  [question-bank]
+  名称：Update Question
+  说明：全量更新题目
+  响应：200,422
+
+GET     /api/tags  [question-bank]
+  名称：List Tags
+  说明：题库标签列表（支持层级）
+  响应：200
+
+POST    /api/tags  [question-bank]
+  名称：Create Tag
+  说明：创建题库标签
+  响应：201,422
+
+DELETE  /api/tags/{tag_id}  [question-bank]
+  名称：Delete Tag
+  说明：删除标签
+  响应：204,422
+
+PUT     /api/tags/{tag_id}  [question-bank]
+  名称：Update Tag
+  说明：更新标签
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 题库：批量导入（17）
+--------------------------------------------------------------------------------
+
+域说明：Excel 按题型分表（可内嵌图片）、文档/Word 预览确认、批次与重复审核。
+
+POST    /api/import/word/commit-bank  [word-paper-import]
+  名称：Commit Word Bank
+  说明：将 Word 解析结果写入题库
+  响应：200,422
+
+POST    /api/import/word/commit-exam  [word-paper-import]
+  名称：Commit Word Exam
+  说明：将 Word 解析结果写入试卷草稿
+  响应：200,422
+
+GET     /api/import/word/limits  [word-paper-import]
+  名称：Import Limits
+  说明：Word 导入文件大小与题目数量限制
+  响应：200
+
+POST    /api/import/word/preview  [word-paper-import]
+  名称：Preview Word
+  说明：Word 试卷向导预览（可导向题库或试卷）
+  响应：200,422
+
+POST    /api/questions/import  [question-import]
+  名称：Import Questions
+  说明：旧版 Excel 直接入库（全有或全无）；新流程请用 preview + 确认
+  响应：200,422
+
+GET     /api/questions/import/batches  [question-import]
+  名称：List Import Batches
+  说明：题目导入批次列表
+  响应：200,422
+
+GET     /api/questions/import/batches/{batch_id}  [question-import]
+  名称：Get Import Batch
+  说明：导入批次详情与统计
+  响应：200,422
+
+POST    /api/questions/import/batches/{batch_id}/cancel  [question-import]
+  名称：Cancel Import Batch
+  说明：取消未完成的导入批次
+  响应：200,422
+
+GET     /api/questions/import/batches/{batch_id}/errors  [question-import]
+  名称：Download Import Batch Errors
+  说明：下载该批次错误明细 Excel，便于修正重导
+  响应：200,422
+
+POST    /api/questions/import/docx/commit  [question-import]
+  名称：Commit Docx Questions
+  说明：确认导入预览中的题目；坏行可跳过；重复题可审核或强制入库
+  响应：200,422
+
+POST    /api/questions/import/docx/preview  [question-import]
+  名称：Preview Docx
+  说明：兼容旧 Word 预览入口
+  响应：200,422
+
+POST    /api/questions/import/excel/preview  [question-import]
+  名称：Preview Excel Questions
+  说明：解析 .xlsx 或 ZIP(xlsx+assets) 做预览确认，不直接入库。提取表格内嵌图片、改写 assets/ 为 asset://，创建导入批次；重复题进审核队列。
+  响应：200,422
+
+POST    /api/questions/import/preview  [question-import]
+  名称：Preview Document
+  说明：文档预览（docx/doc/pdf/txt/md），识别题目后进入确认草稿
+  响应：200,422
+
+GET     /api/questions/import/reviews  [question-import]
+  名称：List Import Reviews
+  说明：重复题/指纹冲突审核队列
+  响应：200,422
+
+POST    /api/questions/import/reviews/{review_id}/approve  [question-import]
+  名称：Approve Import Review
+  说明：审核通过并强制写入题库
+  响应：200,422
+
+POST    /api/questions/import/reviews/{review_id}/reject  [question-import]
+  名称：Reject Import Review
+  说明：拒绝该重复题入库
+  响应：200,422
+
+GET     /api/questions/import/template  [question-import]
+  名称：Download Question Template
+  说明：下载 Excel 题目导入模板（按题型分表）。在「题干图片」列用「插入→图片」贴完整图，导入时自动提取入库；亦可 ZIP+assets 路径。
+  响应：200
+
+--------------------------------------------------------------------------------
+## 学习阶段 / 考试分类（8）
+--------------------------------------------------------------------------------
+
+域说明：题目/考试的辅助分类维度。
+
+GET     /api/exam-categories  [exam-categories]
+  名称：List Categories
+  说明：考试分类列表
+  响应：200
+
+POST    /api/exam-categories  [exam-categories]
+  名称：Create Category
+  说明：创建考试分类
+  响应：201,422
+
+DELETE  /api/exam-categories/{category_id}  [exam-categories]
+  名称：Delete Category
+  说明：删除考试分类
+  响应：204,422
+
+PUT     /api/exam-categories/{category_id}  [exam-categories]
+  名称：Update Category
+  说明：更新考试分类
+  响应：200,422
+
+GET     /api/learning-stages  [learning-stages]
+  名称：List Stages
+  说明：学习阶段列表
+  响应：200
+
+POST    /api/learning-stages  [learning-stages]
+  名称：Create Stage
+  说明：创建学习阶段
+  响应：201,422
+
+DELETE  /api/learning-stages/{stage_id}  [learning-stages]
+  名称：Delete Stage
+  说明：删除学习阶段
+  响应：204,422
+
+PUT     /api/learning-stages/{stage_id}  [learning-stages]
+  名称：Update Stage
+  说明：更新学习阶段
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 媒体资源（2）
+--------------------------------------------------------------------------------
+
+域说明：题干配图等二进制上传与读取（asset:// / storage_key）。
+
+POST    /api/admin/media/upload  [media]
+  名称：Upload Media
+  说明：管理端上传图片等媒体，返回 storage_key / asset 引用
+  响应：201,422
+
+GET     /api/media/{storage_key}  [media]
+  名称：Get Media
+  说明：按 storage_key 读取媒体二进制（题干配图等）
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 考试与组卷（29）
+--------------------------------------------------------------------------------
+
+域说明：草稿考试、试卷题目、组卷模板/一键生成、发布与成绩公布、指派名单。
+
+POST    /api/admin/exams/archive-due  [exams]
+  名称：Run Archive Due
+  说明：扫描并归档已超过保留期的考试
+  响应：200
+
+POST    /api/admin/exams/{exam_id}/export  [score-export]
+  名称：Create Score Export
+  说明：创建成绩导出任务
+  响应：200,422
+
+GET     /api/admin/exams/{exam_id}/grading  [manual-grading]
+  名称：List Pending Grading
+  说明：待人工阅卷列表（问答等）
+  响应：200,422
+
+GET     /api/exams  [exams]
+  名称：List Exams
+  说明：考试列表（可按草稿/发布/运行态等筛选）
+  响应：200,422
+
+POST    /api/exams  [exams]
+  名称：Create Exam
+  说明：创建草稿考试
+  响应：201,422
+
+POST    /api/exams/batch-delete  [exams]
+  名称：Batch Delete Exams
+  说明：批量软删除考试
+  响应：200,422
+
+DELETE  /api/exams/{exam_id}  [exams]
+  名称：Delete Exam
+  说明：软删除考试到回收站
+  响应：204,422
+
+GET     /api/exams/{exam_id}  [exams]
+  名称：Exam Detail
+  说明：考试详情
+  响应：200,422
+
+PATCH   /api/exams/{exam_id}  [exams]
+  名称：Patch Exam
+  说明：更新考试元数据（时间窗、时长、标题等）
+  响应：200,422
+
+GET     /api/exams/{exam_id}/access-channels  [exam-publishing]
+  名称：List Access Channels
+  说明：考试入口渠道（考试码、班级链接等）
+  响应：200,422
+
+POST    /api/exams/{exam_id}/access-channels/{channel_id}/regenerate  [exam-publishing]
+  名称：Regenerate Access Channel
+  说明：重新生成某入口渠道令牌/码
+  响应：200,422
+
+GET     /api/exams/{exam_id}/assignees  [exams]
+  名称：List Assignees
+  说明：考试指定参考学生/班级
+  响应：200,422
+
+PUT     /api/exams/{exam_id}/assignees  [exams]
+  名称：Replace Assignees
+  说明：全量替换考试指派名单
+  响应：200,422
+
+GET     /api/exams/{exam_id}/attempts  [exam-attempts]
+  名称：List Exam Attempts
+  说明：管理员查看某场考试全部作答（阅卷簿）
+  响应：200,422
+
+POST    /api/exams/{exam_id}/attempts  [exam-attempts]
+  名称：Start Attempt
+  说明：开始一次作答（创建 attempt）
+  响应：201,422
+
+POST    /api/exams/{exam_id}/generate  [paper-generation]
+  名称：Generate Paper
+  说明：按规则/模板一键组卷（可预览）
+  响应：200,422
+
+GET     /api/exams/{exam_id}/generations  [paper-generation]
+  名称：List Paper Generations
+  说明：该考试的组卷生成历史
+  响应：200,422
+
+GET     /api/exams/{exam_id}/participants  [exams]
+  名称：List Participants
+  说明：考试实际参与人快照
+  响应：200,422
+
+POST    /api/exams/{exam_id}/publish  [exam-publishing]
+  名称：Publish Exam
+  说明：发布考试（校验时间窗与题目，生成快照与入口）
+  响应：200,422
+
+POST    /api/exams/{exam_id}/publish-scores  [exams]
+  名称：Publish Exam Scores
+  说明：公布成绩，学生可见总分与明细
+  响应：200,422
+
+GET     /api/exams/{exam_id}/questions  [exam-questions]
+  名称：List Exam Questions
+  说明：试卷题目列表（含分值、顺序）
+  响应：200,422
+
+POST    /api/exams/{exam_id}/questions  [exam-questions]
+  名称：Add Exam Question
+  说明：向试卷添加题目
+  响应：201,422
+
+DELETE  /api/exams/{exam_id}/questions/{question_id}  [exam-questions]
+  名称：Remove Exam Question
+  说明：从试卷移除题目
+  响应：204,422
+
+PATCH   /api/exams/{exam_id}/questions/{question_id}  [exam-questions]
+  名称：Patch Exam Question
+  说明：修改试卷中该题分值/顺序等
+  响应：200,422
+
+GET     /api/paper-templates  [paper-generation]
+  名称：List Paper Templates
+  说明：组卷模板列表
+  响应：200
+
+POST    /api/paper-templates  [paper-generation]
+  名称：Create Paper Template
+  说明：新建组卷模板（题型/难度/标签规则）
+  响应：201,422
+
+DELETE  /api/paper-templates/{template_id}  [paper-generation]
+  名称：Delete Paper Template
+  说明：删除组卷模板
+  响应：204,422
+
+PUT     /api/paper-templates/{template_id}  [paper-generation]
+  名称：Update Paper Template
+  说明：更新组卷模板
+  响应：200,422
+
+POST    /api/paper-templates/{template_id}/copy  [paper-generation]
+  名称：Copy Paper Template
+  说明：复制组卷模板
+  响应：201,422
+
+--------------------------------------------------------------------------------
+## 考试入口（码/链接）（2）
+--------------------------------------------------------------------------------
+
+域说明：学生凭考试码或班级链接进入。
+
+POST    /api/exam-entries/by-code  [exam-entry]
+  名称：Enter By Code
+  说明：学生凭考试码进入考试
+  响应：200,422
+
+GET     /api/exam-entries/{token}  [exam-entry]
+  名称：Enter By Token
+  说明：学生凭班级专属链接 token 进入考试
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 作答与成绩（8）
+--------------------------------------------------------------------------------
+
+域说明：开考作答、交卷、结果、人工阅卷与成绩导出。
+
+GET     /api/admin/export-jobs/{job_id}  [score-export]
+  名称：Get Export Job
+  说明：查询导出任务状态
+  响应：200,422
+
+GET     /api/admin/export-jobs/{job_id}/download  [score-export]
+  名称：Download Export Job
+  说明：下载导出文件
+  响应：200,422
+
+POST    /api/admin/grading  [manual-grading]
+  名称：Submit Manual Grade
+  说明：提交人工评分
+  响应：200,422
+
+GET     /api/attempts/mine  [exam-attempts]
+  名称：List My Attempts
+  说明：学生本人历史作答分页
+  响应：200,422
+
+GET     /api/attempts/{attempt_id}  [exam-attempts]
+  名称：Get Attempt
+  说明：获取进行中的作答卷面与状态
+  响应：200,422
+
+PUT     /api/attempts/{attempt_id}/answers  [exam-attempts]
+  名称：Save Answer
+  说明：保存/更新单题作答（自动阅卷题可能即时判分）
+  响应：200,422
+
+GET     /api/attempts/{attempt_id}/result  [exam-attempts]
+  名称：Get Attempt Result
+  说明：查看本次作答成绩与解析（受成绩公布策略约束）
+  响应：200,422
+
+POST    /api/attempts/{attempt_id}/submit  [exam-attempts]
+  名称：Submit Attempt
+  说明：交卷
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 回收站（7）
+--------------------------------------------------------------------------------
+
+域说明：题目/考试软删后的恢复与彻底删除。
+
+GET     /api/admin/recycle-bin  [recycle-bin]
+  名称：List Recycle Bin
+  说明：回收站分页（题目/考试）
+  响应：200,422
+
+POST    /api/admin/recycle-bin/batch-purge  [recycle-bin]
+  名称：Batch Purge
+  说明：批量彻底删除
+  响应：200,422
+
+POST    /api/admin/recycle-bin/batch-restore  [recycle-bin]
+  名称：Batch Restore
+  说明：批量恢复
+  响应：200,422
+
+DELETE  /api/admin/recycle-bin/exams/{exam_id}  [recycle-bin]
+  名称：Purge Exam
+  说明：彻底删除回收站中的考试（有作答时主管部门可强制）
+  响应：204,422
+
+POST    /api/admin/recycle-bin/exams/{exam_id}/restore  [recycle-bin]
+  名称：Restore Exam
+  说明：从回收站恢复考试
+  响应：200,422
+
+DELETE  /api/admin/recycle-bin/questions/{question_id}  [recycle-bin]
+  名称：Purge Question
+  说明：彻底删除回收站中的题目
+  响应：204,422
+
+POST    /api/admin/recycle-bin/questions/{question_id}/restore  [recycle-bin]
+  名称：Restore Question
+  说明：从回收站恢复题目
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 数据分析（3）
+--------------------------------------------------------------------------------
+
+域说明：考试参与、知识点正确率、班级均分等。
+
+GET     /api/admin/analytics/exams/{exam_id}/classes  [analytics]
+  名称：Exam Class Averages
+  说明：单场考试按班级平均分
+  响应：200,422
+
+GET     /api/admin/analytics/exams/{exam_id}/knowledge  [analytics]
+  名称：Exam Knowledge Accuracy
+  说明：单场考试按知识标签正确率
+  响应：200,422
+
+GET     /api/admin/analytics/summary  [analytics]
+  名称：Analytics Summary
+  说明：组织级考试参与与分数汇总
+  响应：200
+
+--------------------------------------------------------------------------------
+## 学生刷题 / 练习（34）
+--------------------------------------------------------------------------------
+
+域说明：题库练习、会话、错题、收藏笔记、题单、每日一题与进展。
+
+GET     /api/student/practice/daily  [student-practice-plan]
+  名称：Get Daily
+  说明：每日一题（学生）
+  响应：200,422
+
+POST    /api/student/practice/daily/complete  [student-practice-plan]
+  名称：Complete Daily
+  说明：完成每日一题打卡
+  响应：200,422
+
+GET     /api/student/practice/favorites  [student-practice-plan]
+  名称：List Favorites
+  说明：收藏题目列表
+  响应：200
+
+DELETE  /api/student/practice/favorites/{question_id}  [student-practice-plan]
+  名称：Remove Favorite
+  说明：取消收藏
+  响应：204,422
+
+POST    /api/student/practice/favorites/{question_id}  [student-practice-plan]
+  名称：Add Favorite
+  说明：收藏题目
+  响应：204,422
+
+GET     /api/student/practice/history  [student-practice]
+  名称：List Practice History
+  说明：刷题历史
+  响应：200,422
+
+GET     /api/student/practice/modules  [student-practice]
+  名称：List Practice Modules
+  说明：刷题模块入口配置
+  响应：200
+
+DELETE  /api/student/practice/notes/{question_id}  [student-practice-plan]
+  名称：Delete Note
+  说明：删除题目笔记
+  响应：204,422
+
+GET     /api/student/practice/notes/{question_id}  [student-practice-plan]
+  名称：Get Note
+  说明：获取题目笔记
+  响应：200,422
+
+PUT     /api/student/practice/notes/{question_id}  [student-practice-plan]
+  名称：Upsert Note
+  说明：新建或更新题目笔记
+  响应：200,422
+
+GET     /api/student/practice/preview  [student-practice]
+  名称：Preview Practice Pool
+  说明：按筛选预览可刷题量
+  响应：200,422
+
+GET     /api/student/practice/progress/summary  [student-practice-plan]
+  名称：Progress Summary
+  说明：练习进展汇总（看板数据）
+  响应：200
+
+GET     /api/student/practice/questions  [student-practice]
+  名称：List Practice Bank
+  说明：学生题库练习列表
+  响应：200,422
+
+GET     /api/student/practice/questions/{question_id}  [student-practice]
+  名称：Get Practice Question
+  说明：单题练习页题目内容
+  响应：200,422
+
+POST    /api/student/practice/questions/{question_id}/run  [student-practice]
+  名称：Run Practice Question
+  说明：编程题运行（不记正式提交）
+  响应：200,422
+
+GET     /api/student/practice/questions/{question_id}/submissions  [student-practice]
+  名称：List Question Submissions
+  说明：该题历史提交记录
+  响应：200,422
+
+POST    /api/student/practice/questions/{question_id}/submit  [student-practice]
+  名称：Submit Practice Question
+  说明：单题提交判分
+  响应：200,422
+
+POST    /api/student/practice/sessions  [student-practice]
+  名称：Create Practice Session
+  说明：创建刷题会话（套卷/筛选）
+  响应：201,422
+
+GET     /api/student/practice/sessions/current  [student-practice]
+  名称：Get Current Practice Session
+  说明：当前未结束的刷题会话
+  响应：200
+
+GET     /api/student/practice/sessions/{session_id}  [student-practice]
+  名称：Get Practice Session
+  说明：刷题会话详情
+  响应：200,422
+
+POST    /api/student/practice/sessions/{session_id}/answers  [student-practice]
+  名称：Submit Practice Answer
+  说明：会话中提交单题答案
+  响应：200,422
+
+POST    /api/student/practice/sessions/{session_id}/draft  [student-practice]
+  名称：Save Practice Draft
+  说明：保存会话草稿答案
+  响应：200,422
+
+POST    /api/student/practice/sessions/{session_id}/finish  [student-practice]
+  名称：Finish Practice Session
+  说明：结束刷题会话
+  响应：200,422
+
+GET     /api/student/practice/sets  [student-practice-plan]
+  名称：List Sets
+  说明：学生端题单列表
+  响应：200
+
+POST    /api/student/practice/sets  [student-practice-plan]
+  名称：Create Set
+  说明：创建题单
+  响应：201,422
+
+DELETE  /api/student/practice/sets/{set_id}  [student-practice-plan]
+  名称：Delete Set
+  说明：删除题单
+  响应：204,422
+
+GET     /api/student/practice/sets/{set_id}  [student-practice-plan]
+  名称：Get Set
+  说明：题单详情
+  响应：200,422
+
+PATCH   /api/student/practice/sets/{set_id}  [student-practice-plan]
+  名称：Update Set
+  说明：更新题单元数据
+  响应：200,422
+
+PUT     /api/student/practice/sets/{set_id}/items  [student-practice-plan]
+  名称：Replace Set Items
+  说明：全量替换题单题目
+  响应：200,422
+
+DELETE  /api/student/practice/sets/{set_id}/items/{question_id}  [student-practice-plan]
+  名称：Remove Set Item
+  说明：从题单移除题目
+  响应：200,422
+
+POST    /api/student/practice/sets/{set_id}/items/{question_id}  [student-practice-plan]
+  名称：Add Set Item
+  说明：向题单加题
+  响应：200,422
+
+POST    /api/student/practice/sets/{set_id}/start  [student-practice-plan]
+  名称：Start Set
+  说明：按题单开始练习会话
+  响应：200,422
+
+GET     /api/student/practice/wrong-questions  [student-practice]
+  名称：List Wrong Questions
+  说明：错题本
+  响应：200,422
+
+POST    /api/student/practice/wrong-questions/{question_id}/master  [student-practice]
+  名称：Master Wrong Question
+  说明：标记错题已掌握/移出
+  响应：204,422
+
+--------------------------------------------------------------------------------
+## 管理端练习配置（8）
+--------------------------------------------------------------------------------
+
+域说明：下发题单与配置每日一题。
+
+GET     /api/admin/practice/daily  [admin-practice]
+  名称：Admin Get Daily
+  说明：查看每日一题配置
+  响应：200,422
+
+PUT     /api/admin/practice/daily  [admin-practice]
+  名称：Admin Put Daily
+  说明：配置每日一题
+  响应：200,422
+
+GET     /api/admin/practice/sets  [admin-practice]
+  名称：Admin List Sets
+  说明：管理端题单列表
+  响应：200
+
+POST    /api/admin/practice/sets  [admin-practice]
+  名称：Admin Create Set
+  说明：管理端创建题单（可下发）
+  响应：201,422
+
+DELETE  /api/admin/practice/sets/{set_id}  [admin-practice]
+  名称：Admin Delete Set
+  说明：管理端删除题单
+  响应：204,422
+
+GET     /api/admin/practice/sets/{set_id}  [admin-practice]
+  名称：Admin Get Set
+  说明：管理端题单详情
+  响应：200,422
+
+PATCH   /api/admin/practice/sets/{set_id}  [admin-practice]
+  名称：Admin Update Set
+  说明：管理端更新题单
+  响应：200,422
+
+PUT     /api/admin/practice/sets/{set_id}/items  [admin-practice]
+  名称：Admin Replace Items
+  说明：管理端替换题单题目
+  响应：200,422
+
+--------------------------------------------------------------------------------
+## 反馈工单（9）
+--------------------------------------------------------------------------------
+
+域说明：用户反馈与管理员回复/状态流转。
+
+GET     /api/admin/feedback  [feedback]
+  名称：List Admin Feedback
+  说明：管理端反馈工单列表
+  响应：200,422
+
+GET     /api/admin/feedback/{ticket_id}  [feedback]
+  名称：Get Admin Feedback
+  说明：管理端查看工单
+  响应：200,422
+
+POST    /api/admin/feedback/{ticket_id}/reply  [feedback]
+  名称：Reply Feedback
+  说明：管理员回复工单
+  响应：200,422
+
+PATCH   /api/admin/feedback/{ticket_id}/status  [feedback]
+  名称：Update Feedback Status
+  说明：更新工单状态
+  响应：200,422
+
+POST    /api/feedback  [feedback]
+  名称：Create Feedback
+  说明：提交反馈工单
+  响应：201,422
+
+GET     /api/feedback/mine  [feedback]
+  名称：List My Feedback
+  说明：我的反馈列表
+  响应：200,422
+
+GET     /api/feedback/{ticket_id}  [feedback]
+  名称：Get My Feedback
+  说明：反馈详情（提交方）
+  响应：200,422
+
+GET     /api/feedback/{ticket_id}/messages  [feedback]
+  名称：List Feedback Messages
+  说明：反馈工单消息线程
+  响应：200,422
+
+POST    /api/feedback/{ticket_id}/messages  [feedback]
+  名称：Post Feedback Message
+  说明：在工单中追加消息
+  响应：201,422
+
+--------------------------------------------------------------------------------
+## 站内聊天（7）
+--------------------------------------------------------------------------------
+
+域说明：组织内私信会话。
+
+GET     /api/chat/contacts  [chat]
+  名称：List Contacts
+  说明：可发起私信的联系人
+  响应：200
+
+GET     /api/chat/conversations  [chat]
+  名称：List Conversations
+  说明：会话列表
+  响应：200
+
+POST    /api/chat/conversations  [chat]
+  名称：Open Direct Conversation
+  说明：打开/创建与某人的私信会话
+  响应：201,422
+
+GET     /api/chat/conversations/{conversation_id}  [chat]
+  名称：Get Conversation
+  说明：会话详情
+  响应：200,422
+
+GET     /api/chat/conversations/{conversation_id}/messages  [chat]
+  名称：List Messages
+  说明：会话消息列表
+  响应：200,422
+
+POST    /api/chat/conversations/{conversation_id}/messages  [chat]
+  名称：Send Message
+  说明：发送私信
+  响应：201,422
+
+POST    /api/chat/conversations/{conversation_id}/read  [chat]
+  名称：Mark Read
+  说明：标记会话已读
+  响应：204,422
+
+================================================================================
+接口总数： 180
+================================================================================

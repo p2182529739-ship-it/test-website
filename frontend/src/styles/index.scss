@@ -1,0 +1,343 @@
+/**
+ * Global stylesheet entry point — light, minimal, liquid glass.
+ */
+
+@use './variables.scss';
+@use './element-override.scss';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', Arial, sans-serif;
+  font-size: 14px;
+  color: var(--ts-text-primary);
+  /* Quiet paper: near-flat, one faint cool wash instead of three color washes. */
+  background:
+    radial-gradient(1100px 420px at 50% -10%, rgb(29 78 216 / 4%), transparent 60%),
+    var(--ts-bg-page);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: var(--ts-accent);
+  text-decoration: none;
+  transition: opacity var(--ts-duration-fast) var(--ts-ease-spring);
+}
+
+a:active {
+  opacity: 0.65;
+}
+
+/* ---------- Liquid glass primitives ---------- */
+
+.ts-glass {
+  background: var(--ts-bg-card);
+  border: 1px solid var(--ts-glass-border);
+  border-radius: var(--ts-radius-card);
+  box-shadow: var(--ts-glass-shadow);
+  backdrop-filter: blur(var(--ts-glass-blur)) saturate(var(--ts-glass-saturate));
+  -webkit-backdrop-filter: blur(var(--ts-glass-blur)) saturate(var(--ts-glass-saturate));
+}
+
+/* ---------- Base interaction language: calm, precise, terminal-grade ---------- */
+/* Plain surfaces with hairlines. Hover is a surface step, never a glow. */
+
+.ts-glass,
+.el-card {
+  transition:
+    border-color var(--ts-duration-fast) ease,
+    box-shadow var(--ts-duration-base) ease,
+    background-color var(--ts-duration-fast) ease,
+    transform var(--ts-duration-base) var(--ts-ease-out);
+}
+
+.ts-glass:hover,
+.el-card:hover {
+  border-color: var(--ts-hover-border);
+  box-shadow: var(--ts-hover-shadow);
+}
+
+/* Plain rows / list items: underline-free, IDE-like row highlight. */
+.el-table__row:hover > td {
+  background-color: var(--ts-bg-hover) !important;
+}
+
+.el-table__row:active > td {
+  background-color: var(--ts-bg-active) !important;
+}
+
+.ts-pressable {
+  position: relative;
+  transition:
+    background-color var(--ts-duration-fast) ease,
+    border-color var(--ts-duration-fast) ease,
+    box-shadow var(--ts-duration-fast) ease,
+    transform var(--ts-duration-fast) var(--ts-ease-spring),
+    opacity var(--ts-duration-fast) ease;
+}
+
+.ts-pressable:hover {
+  background-color: var(--ts-bg-hover);
+  border-color: var(--ts-hover-border);
+}
+
+.ts-pressable:active {
+  transform: scale(0.99);
+  background-color: var(--ts-bg-active);
+}
+
+/* Button six-states live in element-override.scss (default/hover/pressed/disabled/loading/focus). */
+
+.el-menu-item {
+  position: relative;
+  margin: 2px 8px;
+  border-radius: 10px;
+  font-family: var(--ts-font-mono);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  color: var(--ts-text-regular);
+  transition:
+    color var(--ts-duration-fast) ease,
+    background-color var(--ts-duration-fast) ease;
+}
+
+.el-menu-item:hover {
+  color: var(--ts-text-primary);
+  background-color: var(--ts-bg-hover);
+}
+
+/* Active route: thin left caret, no heavy pill — reads like a file tree. */
+.el-menu-item.is-active {
+  color: var(--ts-accent);
+  background-color: rgb(0 113 227 / 8%);
+}
+
+.el-menu-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ts-accent);
+  opacity: 0.85;
+}
+
+/* HUD-enhanced hover: restrained edge glow only when HUD is ON (opt-in). */
+/* Default is OFF (`magnifier-off` on <html>), so these rules stay dormant. */
+
+@media (pointer: fine) {
+  html:not(.magnifier-off) .ts-glass:hover,
+  html:not(.magnifier-off) .el-card:hover {
+    transform: none;
+    border-color: rgb(0 194 255 / 40%);
+    box-shadow:
+      var(--ts-glass-shadow),
+      0 0 0 1px rgb(0 194 255 / 16%);
+  }
+
+  html:not(.magnifier-off) .el-table__row:hover > td {
+    background-color: rgb(0 194 255 / 5%) !important;
+  }
+
+  html:not(.magnifier-off) .el-button:not(.is-disabled):not(.is-loading):hover {
+    box-shadow:
+      var(--ts-btn-shadow),
+      0 0 0 1px rgb(0 194 255 / 22%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-glass:hover,
+  .el-card:hover,
+  .ts-pressable:hover,
+  .el-menu-item:hover {
+    transform: none;
+  }
+}
+
+/* Focus visibility: keyboard-first, IDE-like.
+   Skip Element Plus controls — they already draw an inset focus ring; a second
+   outline sits offset and looks like a broken / shifted select border. */
+:focus-visible {
+  outline: 2px solid rgb(0 113 227 / 55%);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.el-input__wrapper:focus-visible,
+.el-textarea__inner:focus-visible,
+.el-select__wrapper:focus-visible,
+.el-select__input:focus,
+.el-select__input:focus-visible,
+.el-input__inner:focus,
+.el-input__inner:focus-visible,
+.el-button:focus-visible,
+.el-checkbox__original:focus-visible,
+.el-radio__original:focus-visible {
+  outline: none;
+}
+
+/* ---------- Shared page scaffolding ---------- */
+
+.ts-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ts-space-lg);
+  animation: ts-page-in var(--ts-duration-base) var(--ts-ease-spring);
+}
+
+@keyframes ts-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Pagination content flip — used with <Transition name="ts-flip-*"> */
+.ts-flip-next-enter-active,
+.ts-flip-prev-enter-active,
+.ts-flip-next-leave-active,
+.ts-flip-prev-leave-active {
+  transition:
+    opacity var(--ts-duration-base) var(--ts-ease-out),
+    transform var(--ts-duration-base) var(--ts-ease-out);
+}
+
+.ts-flip-next-enter-from {
+  opacity: 0;
+  transform: translateX(14px);
+}
+
+.ts-flip-next-leave-to {
+  opacity: 0;
+  transform: translateX(-10px);
+}
+
+.ts-flip-prev-enter-from {
+  opacity: 0;
+  transform: translateX(-14px);
+}
+
+.ts-flip-prev-leave-to {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-flip-next-enter-active,
+  .ts-flip-prev-enter-active,
+  .ts-flip-next-leave-active,
+  .ts-flip-prev-leave-active {
+    transition: none;
+  }
+
+  .ts-flip-next-enter-from,
+  .ts-flip-prev-enter-from,
+  .ts-flip-next-leave-to,
+  .ts-flip-prev-leave-to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ts-timer-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.ts-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--ts-space-lg);
+  flex-wrap: wrap;
+}
+
+.ts-page-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ts-text-primary);
+}
+
+.ts-page-subtitle {
+  margin: var(--ts-space-xs) 0 0;
+  font-size: 13px;
+  color: var(--ts-text-secondary);
+}
+
+.ts-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--ts-space-sm);
+  flex-wrap: wrap;
+}
+
+.ts-empty {
+  padding: var(--ts-space-2xl) 0;
+  text-align: center;
+  color: var(--ts-text-secondary);
+}
+
+.ts-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--ts-space-md) 0 0;
+}
+
+/* Non-floating label for control groups (radio/checkbox) that can't float. */
+.ts-field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--ts-text-regular);
+}
+
+.ts-form-tip {
+  margin-top: var(--ts-space-xs);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ts-text-secondary);
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(15 23 42 / 14%);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

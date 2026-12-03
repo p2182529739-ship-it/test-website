@@ -3,7 +3,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from app.config import settings
 from app.db import Base
-from app import models, question_models  # noqa: F401: register all tables
+from app import models, question_models, exam_models, attempt_models  # noqa: F401
 
 config = context.config
 if config.config_file_name:

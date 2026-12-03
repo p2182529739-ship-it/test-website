@@ -1,0 +1,99 @@
+/**
+ * Design tokens — light, minimal, "big-tech" fresh look.
+ * All colours are CSS variables so a dark theme can be added later.
+ */
+
+:root {
+  /* Spacing scale */
+  --ts-space-xs: 4px;
+  --ts-space-sm: 8px;
+  --ts-space-md: 12px;
+  --ts-space-lg: 16px;
+  --ts-space-xl: 24px;
+  --ts-space-2xl: 32px;
+
+  /* Radii — slightly larger for a soft modern feel */
+  --ts-radius-control: 10px;
+  --ts-radius-card: 16px;
+  --ts-radius-pill: 999px;
+
+  /* Surfaces */
+  --ts-bg-page: #f5f6f8;
+  --ts-bg-card: #ffffff;
+  --ts-bg-header: rgb(255 255 255 / 82%);
+  --ts-bg-hover: rgb(29 78 216 / 4%);
+  --ts-bg-active: rgb(29 78 216 / 8%);
+  --ts-bg-raised: #f1f3f6;
+  --ts-border-color: rgb(17 24 39 / 9%);
+  --ts-hover-border: rgb(29 78 216 / 35%);
+  --ts-hover-shadow:
+    0 1px 2px rgb(17 24 39 / 5%),
+    0 10px 28px rgb(17 24 39 / 8%);
+  --ts-code-bg: rgb(17 24 39 / 4%);
+
+  /* Liquid-glass tokens */
+  --ts-glass-blur: 22px;
+  --ts-glass-saturate: 1.6;
+  --ts-glass-border: rgb(255 255 255 / 65%);
+  --ts-glass-shadow:
+    0 1px 2px rgb(15 23 42 / 5%),
+    0 8px 28px rgb(15 23 42 / 8%);
+  --ts-glass-shadow-hover:
+    0 2px 4px rgb(15 23 42 / 6%),
+    0 14px 38px rgb(15 23 42 / 12%);
+
+  /* Text */
+  --ts-text-primary: #111827;
+  --ts-text-regular: #374151;
+  --ts-text-secondary: #6b7280;
+  --ts-text-muted: #9ca3af;
+
+  /* Accent — ink blue drawn from the exam-paper world */
+  --ts-accent: #1d4ed8;
+  --ts-accent-hover: #1e56e8;
+  --ts-accent-pressed: #1a46b8;
+  --ts-accent-soft: rgb(29 78 216 / 7%);
+
+  /* Button six-state tokens (default / hover / pressed / disabled / loading / focus) */
+  --ts-btn-default-bg: #ffffff;
+  --ts-btn-default-border: rgb(17 24 39 / 14%);
+  --ts-btn-default-text: var(--ts-text-primary);
+  --ts-btn-hover-bg: rgb(29 78 216 / 5%);
+  --ts-btn-hover-border: rgb(29 78 216 / 32%);
+  --ts-btn-pressed-bg: rgb(29 78 216 / 10%);
+  --ts-btn-pressed-border: rgb(29 78 216 / 42%);
+  --ts-btn-disabled-bg: rgb(17 24 39 / 4%);
+  --ts-btn-disabled-border: rgb(17 24 39 / 8%);
+  --ts-btn-disabled-text: var(--ts-text-muted);
+  --ts-btn-loading-bg: var(--ts-btn-hover-bg);
+  --ts-btn-focus-ring: rgb(29 78 216 / 45%);
+  --ts-btn-focus-offset: 2px;
+  /* HUD — tech cyan for the opt-in cursor augmentation */
+  --ts-hud: #00c2ff;
+  --ts-hud-dim: rgb(0 194 255 / 45%);
+  --ts-hud-glow: rgb(0 194 255 / 28%);
+  --ts-color-primary: var(--el-color-primary);
+  --ts-color-success: var(--el-color-success);
+  --ts-color-warning: var(--el-color-warning);
+  --ts-color-danger: var(--el-color-danger);
+  --ts-color-info: var(--el-color-info);
+
+  /* Layout */
+  --ts-header-height: 60px;
+  --ts-sidebar-width: 200px;
+  --ts-sidebar-collapsed-width: 72px;
+  --ts-content-max-width: 1280px;
+
+  /* Shadows */
+  --ts-shadow-card: var(--ts-glass-shadow);
+
+  /* Motion — one curve for the whole product */
+  --ts-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ts-ease-spring: var(--ts-ease-out);
+  --ts-duration-fast: 140ms;
+  --ts-duration-base: 220ms;
+
+  /* Tech typeface for HUD labels, toggles, status readouts */
+  --ts-font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Menlo, Consolas,
+    'PingFang SC', 'Microsoft YaHei', monospace;
+}

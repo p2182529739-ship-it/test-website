@@ -1,0 +1,765 @@
+/**
+ * Element Plus — ink-on-paper theme + press feedback.
+ */
+
+:root {
+  --el-color-primary: #1d4ed8;
+  --el-color-primary-light-3: #5b83e6;
+  --el-color-primary-light-5: #93b0ef;
+  --el-color-primary-light-7: #c2d3f7;
+  --el-color-primary-light-8: #d9e4fa;
+  --el-color-primary-light-9: #ecf1fd;
+  --el-color-primary-dark-2: #1a46b8;
+  --el-border-radius-base: 10px;
+  --el-font-size-base: 14px;
+  --el-bg-color: rgb(255 255 255 / 68%);
+  --el-bg-color-overlay: rgb(255 255 255 / 82%);
+  --el-border-color: rgb(15 23 42 / 9%);
+  --el-border-color-light: rgb(15 23 42 / 7%);
+  --el-border-color-lighter: rgb(15 23 42 / 6%);
+  --el-text-color-regular: #424245;
+  --el-text-color-secondary: #86868b;
+}
+
+/* ---------- Cards: plain paper, hairline edge ---------- */
+.el-card {
+  background: var(--ts-bg-card);
+  border: 1px solid var(--ts-border-color);
+  border-radius: var(--ts-radius-card);
+  box-shadow: 0 1px 2px rgb(17 24 39 / 4%);
+  transition:
+    box-shadow var(--ts-duration-base) var(--ts-ease-out),
+    border-color var(--ts-duration-fast) ease;
+}
+
+.el-card__header {
+  border-bottom-color: rgb(15 23 42 / 7%);
+  font-weight: 600;
+}
+
+/* ---------- Buttons: six interaction states ---------- */
+/*
+ * States (pick by scenario):
+ * 1. default  — resting, ready to click
+ * 2. hover    — pointer over (fine pointer only)
+ * 3. pressed  — mouse/touch down (:active)
+ * 4. disabled — not available (.is-disabled / disabled)
+ * 5. loading  — in-flight action (.is-loading)
+ * 6. focus    — keyboard focus (:focus-visible)
+ */
+
+.el-button {
+  --ts-btn-bg: var(--ts-btn-default-bg);
+  --ts-btn-border: var(--ts-btn-default-border);
+  --ts-btn-text: var(--ts-btn-default-text);
+  --ts-btn-shadow: none;
+
+  border-radius: var(--ts-radius-control);
+  font-weight: 500;
+  color: var(--ts-btn-text);
+  background-color: var(--ts-btn-bg);
+  border-color: var(--ts-btn-border);
+  box-shadow: var(--ts-btn-shadow);
+  outline: none;
+  transition:
+    background-color var(--ts-duration-fast) ease,
+    border-color var(--ts-duration-fast) ease,
+    color var(--ts-duration-fast) ease,
+    box-shadow var(--ts-duration-fast) ease,
+    transform var(--ts-duration-fast) var(--ts-ease-spring),
+    opacity var(--ts-duration-fast) ease;
+}
+
+/* 1. Default — already applied via tokens above */
+
+/* 2. Hover */
+@media (hover: hover) and (pointer: fine) {
+  .el-button:not(.is-disabled):not(.is-loading):hover {
+    --ts-btn-bg: var(--ts-btn-hover-bg);
+    --ts-btn-border: var(--ts-btn-hover-border);
+  }
+}
+
+/* 3. Pressed */
+.el-button:not(.is-disabled):not(.is-loading):active {
+  --ts-btn-bg: var(--ts-btn-pressed-bg);
+  --ts-btn-border: var(--ts-btn-pressed-border);
+  transform: scale(0.98);
+}
+
+/* 4. Disabled */
+.el-button.is-disabled,
+.el-button:disabled {
+  --ts-btn-bg: var(--ts-btn-disabled-bg);
+  --ts-btn-border: var(--ts-btn-disabled-border);
+  --ts-btn-text: var(--ts-btn-disabled-text);
+  --ts-btn-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 5. Loading — keep affordance, lock interaction */
+.el-button.is-loading {
+  --ts-btn-bg: var(--ts-btn-loading-bg);
+  --ts-btn-border: var(--ts-btn-hover-border);
+  pointer-events: none;
+  cursor: progress;
+  transform: none;
+  opacity: 0.92;
+}
+
+/* 6. Focus — keyboard first; suppress mouse focus ring */
+.el-button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: var(--ts-btn-shadow);
+}
+
+.el-button:focus-visible {
+  outline: 2px solid var(--ts-btn-focus-ring);
+  outline-offset: var(--ts-btn-focus-offset);
+  box-shadow: var(--ts-btn-shadow);
+}
+
+/* Primary */
+.el-button--primary {
+  --ts-btn-bg: var(--ts-accent);
+  --ts-btn-border: var(--ts-accent);
+  --ts-btn-text: #ffffff;
+  --ts-btn-shadow: 0 1px 2px rgb(29 78 216 / 28%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .el-button--primary:not(.is-disabled):not(.is-loading):hover {
+    --ts-btn-bg: var(--ts-accent-hover);
+    --ts-btn-border: var(--ts-accent-hover);
+    --ts-btn-shadow: 0 4px 14px rgb(29 78 216 / 22%);
+  }
+}
+
+.el-button--primary:not(.is-disabled):not(.is-loading):active {
+  --ts-btn-bg: var(--ts-accent-pressed);
+  --ts-btn-border: var(--ts-accent-pressed);
+  --ts-btn-shadow: none;
+}
+
+.el-button--primary.is-disabled,
+.el-button--primary:disabled {
+  --ts-btn-bg: rgb(29 78 216 / 35%);
+  --ts-btn-border: transparent;
+  --ts-btn-text: rgb(255 255 255 / 88%);
+  --ts-btn-shadow: none;
+}
+
+.el-button--primary.is-loading {
+  --ts-btn-bg: var(--ts-accent-hover);
+  --ts-btn-border: var(--ts-accent-hover);
+  --ts-btn-text: #ffffff;
+}
+
+.el-button--primary:focus-visible {
+  outline-color: rgb(29 78 216 / 65%);
+}
+
+/* Danger */
+.el-button--danger {
+  --ts-btn-bg: var(--el-color-danger);
+  --ts-btn-border: var(--el-color-danger);
+  --ts-btn-text: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .el-button--danger:not(.is-disabled):not(.is-loading):hover {
+    --ts-btn-bg: var(--el-color-danger-light-3);
+    --ts-btn-border: var(--el-color-danger-light-3);
+  }
+}
+
+.el-button--danger:not(.is-disabled):not(.is-loading):active {
+  --ts-btn-bg: var(--el-color-danger-dark-2);
+  --ts-btn-border: var(--el-color-danger-dark-2);
+}
+
+.el-button--danger.is-disabled,
+.el-button--danger:disabled {
+  --ts-btn-bg: rgb(245 108 108 / 35%);
+  --ts-btn-border: transparent;
+  --ts-btn-text: rgb(255 255 255 / 88%);
+}
+
+.el-button--danger.is-loading {
+  --ts-btn-bg: var(--el-color-danger-light-3);
+  --ts-btn-border: var(--el-color-danger-light-3);
+  --ts-btn-text: #ffffff;
+}
+
+/* Plain / default secondary */
+.el-button.is-plain,
+.el-button--default {
+  --ts-btn-bg: var(--ts-btn-default-bg);
+  --ts-btn-border: var(--ts-btn-default-border);
+  --ts-btn-text: var(--ts-btn-default-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .el-button.is-plain:not(.is-disabled):not(.is-loading):hover,
+  .el-button--default:not(.is-disabled):not(.is-loading):hover {
+    --ts-btn-bg: var(--ts-btn-hover-bg);
+    --ts-btn-border: var(--ts-btn-hover-border);
+  }
+}
+
+.el-button.is-plain:not(.is-disabled):not(.is-loading):active,
+.el-button--default:not(.is-disabled):not(.is-loading):active {
+  --ts-btn-bg: var(--ts-btn-pressed-bg);
+  --ts-btn-border: var(--ts-btn-pressed-border);
+}
+
+/* Text / link buttons — quieter chrome */
+.el-button.is-link,
+.el-button.is-text {
+  --ts-btn-bg: transparent;
+  --ts-btn-border: transparent;
+  --ts-btn-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .el-button.is-link:not(.is-disabled):not(.is-loading):hover,
+  .el-button.is-text:not(.is-disabled):not(.is-loading):hover {
+    --ts-btn-bg: var(--ts-btn-hover-bg);
+    --ts-btn-border: transparent;
+  }
+}
+
+.el-button.is-link:not(.is-disabled):not(.is-loading):active,
+.el-button.is-text:not(.is-disabled):not(.is-loading):active {
+  --ts-btn-bg: var(--ts-btn-pressed-bg);
+  transform: scale(0.98);
+}
+
+.el-button.is-link.is-disabled,
+.el-button.is-text.is-disabled,
+.el-button.is-link:disabled,
+.el-button.is-text:disabled {
+  --ts-btn-bg: transparent;
+  --ts-btn-border: transparent;
+  --ts-btn-text: var(--ts-btn-disabled-text);
+}
+
+.el-button.is-link.is-loading,
+.el-button.is-text.is-loading {
+  --ts-btn-bg: var(--ts-btn-loading-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-button:not(.is-disabled):not(.is-loading):active {
+    transform: none;
+  }
+}
+
+/* ---------- Inputs ---------- */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper,
+.el-input-number__decrease,
+.el-input-number__increase {
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--ts-border-color) inset;
+  transition:
+    box-shadow var(--ts-duration-fast) ease,
+    background-color var(--ts-duration-fast) ease;
+}
+
+.el-input__wrapper:hover,
+.el-textarea__inner:hover,
+.el-select__wrapper:hover {
+  /* No border-color shift on hover — feedback comes from fill + soft depth. */
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(15 23 42 / 8%) inset,
+    0 1px 6px rgb(15 23 42 / 7%);
+}
+
+.el-input-number__decrease:hover,
+.el-input-number__increase:hover {
+  background: rgb(255 255 255 / 95%);
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow:
+    0 0 0 1px var(--ts-accent) inset,
+    0 0 0 3px rgb(29 78 216 / 12%);
+}
+
+/* Custom import-review panel sits at z-index 5000; EP select poppers start ~2000
+   and would open behind the panel without this bump. */
+.el-select__popper.import-review-popper {
+  z-index: 5100 !important;
+}
+
+/* Form items: room for a floating label above and an error line below,
+   so validation text never collides with the next field's label. */
+.el-form-item {
+  margin-bottom: 22px;
+}
+
+.el-form-item.is-error {
+  margin-bottom: 8px;
+}
+
+.el-form-item__error {
+  position: static;
+  display: block;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.el-form-item .ts-field__hint {
+  position: static;
+}
+
+/* Editor fields keep labels, controls and validation on separate lines. */
+.question-editor,
+.exam-editor {
+  .el-form-item,
+  .el-form-item.is-error {
+    margin-bottom: 24px;
+  }
+
+  .el-form-item__content {
+    display: block;
+    min-width: 0;
+  }
+
+  .ts-field-label {
+    margin-bottom: 8px;
+    line-height: 20px;
+  }
+
+  .el-radio-group {
+    max-width: 100%;
+    row-gap: 8px;
+  }
+
+  .el-form-item__error {
+    padding-top: 8px;
+  }
+}
+
+.question-editor__case > .ts-field + .ts-field {
+  margin-top: 16px;
+}
+
+/* ---------- Tables: light + airy ---------- */
+.el-table {
+  --el-table-bg-color: transparent;
+  --el-table-tr-bg-color: transparent;
+  --el-table-header-bg-color: rgb(15 23 42 / 3%);
+  --el-table-header-text-color: #86868b;
+  --el-table-border-color: rgb(15 23 42 / 7%);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.el-table__row {
+  transition: background-color var(--ts-duration-fast) ease;
+}
+
+.el-table .cell {
+  word-break: break-word;
+}
+
+/* ---------- Overlay / popovers ---------- */
+.el-overlay {
+  background: rgb(17 24 39 / 42%);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.el-popover.el-popper,
+.el-select__popper.el-popper,
+.el-dropdown__popper.el-popper {
+  border: 1px solid var(--ts-border-color);
+  border-radius: 12px;
+  box-shadow: var(--ts-hover-shadow);
+  background: #fff;
+}
+
+/* ---------- Dialog / drawer / message-box: quiet paper cards ---------- */
+.el-dialog,
+.el-drawer,
+.el-message-box {
+  --el-bg-color: #fff;
+  --el-bg-color-overlay: #fff;
+  --el-dialog-padding-primary: 0;
+  background: var(--ts-bg-card);
+  border: 1px solid var(--ts-border-color);
+  border-radius: var(--ts-radius-card);
+  box-shadow:
+    0 1px 2px rgb(17 24 39 / 5%),
+    0 18px 48px rgb(17 24 39 / 14%);
+  overflow: hidden;
+}
+
+.el-dialog {
+  padding: 0;
+  margin-top: 12vh !important;
+}
+
+.el-dialog__header {
+  margin: 0;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--ts-border-color);
+  background:
+    radial-gradient(520px 120px at 12% -40%, rgb(29 78 216 / 7%), transparent 70%),
+    #fff;
+}
+
+.el-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ts-text-primary);
+  line-height: 1.4;
+}
+
+.el-dialog__headerbtn {
+  top: 16px;
+  right: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  transition:
+    background-color var(--ts-duration-fast) ease,
+    color var(--ts-duration-fast) ease;
+}
+
+.el-dialog__headerbtn:hover {
+  background: var(--ts-bg-hover);
+}
+
+.el-dialog__headerbtn:hover .el-dialog__close {
+  color: var(--ts-text-primary);
+}
+
+.el-dialog__close {
+  color: var(--ts-text-secondary);
+}
+
+.el-dialog__body {
+  padding: 20px 22px 8px;
+  color: var(--ts-text-regular);
+  font-size: 14px;
+  line-height: 1.6;
+  background: #fff;
+}
+
+.el-dialog__body > .ts-field + .ts-field,
+.el-dialog__body > .el-form-item + .el-form-item,
+.el-dialog__body > .el-alert + .ts-field,
+.el-dialog__body > .ts-field + .el-form-item,
+.el-dialog__body > .el-form-item + .ts-field {
+  margin-top: 16px;
+}
+
+.el-dialog__body > .el-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.el-dialog__body .el-form-item {
+  margin-bottom: 14px;
+}
+
+.el-dialog__body .el-form-item__label {
+  font-size: 13px;
+  color: var(--ts-text-secondary);
+  font-weight: 500;
+  padding-bottom: 6px !important;
+  line-height: 1.4;
+}
+
+.el-dialog__footer {
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--ts-border-color);
+  background: rgb(245 246 248 / 65%);
+}
+
+.el-dialog__footer .el-button + .el-button {
+  margin-left: 10px;
+}
+
+/* Dialog open motion */
+.dialog-fade-enter-active .el-dialog {
+  animation: ts-dialog-in var(--ts-duration-base) var(--ts-ease-out);
+}
+
+@keyframes ts-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-fade-enter-active .el-dialog {
+    animation: none;
+  }
+}
+
+/* Drawer aligns with dialog paper language */
+.el-drawer {
+  border-radius: 0;
+  border-left: 1px solid var(--ts-border-color);
+}
+
+.el-drawer.rtl {
+  border-left: 1px solid var(--ts-border-color);
+  border-right: none;
+}
+
+.el-drawer__header {
+  margin-bottom: 0;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--ts-border-color);
+}
+
+.el-drawer__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ts-text-primary);
+}
+
+.el-drawer__body {
+  padding: 18px 22px;
+}
+
+/* Message box (confirm / alert) */
+.el-message-box {
+  padding: 0;
+  width: min(420px, calc(100vw - 32px));
+}
+
+.el-message-box__header {
+  padding: 18px 22px 10px;
+}
+
+.el-message-box__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ts-text-primary);
+}
+
+.el-message-box__content {
+  padding: 4px 22px 8px;
+  line-height: 1.7;
+  color: var(--ts-text-regular);
+}
+
+.el-message-box__btns {
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--ts-border-color);
+  background: rgb(245 246 248 / 65%);
+}
+
+.el-message-box__btns .el-button + .el-button {
+  margin-left: 10px;
+}
+
+.el-notification,
+.el-message {
+  --el-bg-color: #fff;
+  background: #fff;
+  border: 1px solid var(--ts-border-color);
+  border-radius: 12px;
+  box-shadow: var(--ts-hover-shadow);
+}
+
+/* Large centered review dialog (import check / edit). */
+.el-overlay.ts-review-dialog-mask {
+  background: rgb(17 24 39 / 48%);
+  backdrop-filter: blur(2px);
+}
+
+/* Only center while the mask is actually shown — never leave a full-screen
+ * flex layer that can eat clicks after the dialog closes. */
+.el-overlay.ts-review-dialog-mask:not([style*='display: none']) > .el-overlay-dialog {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+
+.el-dialog.ts-review-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(80vw, 1200px) !important;
+  height: 80vh;
+  max-height: 80vh;
+  margin: auto !important;
+  padding: 0;
+}
+
+.el-dialog.ts-review-dialog.is-align-center {
+  margin: auto !important;
+}
+
+.el-dialog.ts-review-dialog .el-dialog__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 18px 24px 12px;
+}
+
+/* ---------- Tabs / menu ---------- */
+.el-menu {
+  --el-menu-bg-color: transparent;
+  --el-menu-hover-bg-color: rgb(0 113 227 / 8%);
+  border-right: none;
+}
+
+.el-menu-item {
+  border-radius: 12px;
+  margin: 2px 10px;
+  height: 42px;
+  line-height: 42px;
+  color: #424245;
+  transition:
+    background-color var(--ts-duration-fast) ease,
+    color var(--ts-duration-fast) ease,
+    transform var(--ts-duration-fast) var(--ts-ease-spring);
+}
+
+.el-menu-item:not(.is-disabled):active {
+  transform: scale(0.97);
+}
+
+.el-menu-item.is-active {
+  background: rgb(0 113 227 / 12%);
+  color: var(--ts-accent);
+  font-weight: 600;
+}
+
+/* ---------- Tags ---------- */
+.el-tag {
+  border-radius: 999px;
+  font-weight: 500;
+  backdrop-filter: blur(8px);
+}
+
+/* ---------- Pagination ---------- */
+.el-pagination .btn-prev,
+.el-pagination .btn-next,
+.el-pagination .el-pager li {
+  border-radius: 9px;
+  transition:
+    transform var(--ts-duration-fast) var(--ts-ease-spring),
+    background-color var(--ts-duration-fast) ease;
+}
+
+.el-pagination .el-pager li:not(.is-disabled):active {
+  transform: scale(0.9);
+}
+
+/* Radio buttons pill */
+.el-radio-button__inner {
+  transition:
+    background-color var(--ts-duration-fast) ease,
+    transform var(--ts-duration-fast) var(--ts-ease-spring);
+}
+
+.el-radio-button:active .el-radio-button__inner {
+  transform: scale(0.95);
+}
+
+/* ---------- macOS toolbar + segmented control (admin) ---------- */
+
+/* Toolbar card: thin macOS-style utility bar */
+.ts-toolbar-card {
+  border-radius: 16px;
+  padding: 10px 12px;
+  background: rgb(255 255 255 / 55%);
+}
+
+.ts-toolbar-card .ts-toolbar {
+  gap: 10px;
+}
+
+/* Segmented control: frosted track, glass thumb for the checked segment */
+.ts-segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--ts-radius-pill);
+  background: rgb(15 23 42 / 7%);
+  border: 1px solid rgb(255 255 255 / 60%);
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 8%);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.ts-segmented .el-radio-button {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ts-segmented .el-radio-button__inner {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: var(--ts-radius-pill);
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6e6e73;
+}
+
+.ts-segmented .el-radio-button__inner:hover {
+  color: var(--ts-text-primary);
+  background: rgb(255 255 255 / 45%);
+}
+
+.ts-segmented .el-radio-button.is-active .el-radio-button__inner,
+.ts-segmented .el-radio-button__orig-radio:checked + .el-radio-button__inner {
+  background: rgb(255 255 255 / 78%);
+  color: var(--ts-text-primary);
+  font-weight: 600;
+  box-shadow:
+    0 1px 3px rgb(15 23 42 / 14%),
+    0 4px 12px rgb(15 23 42 / 8%),
+    inset 0 1px 0 rgb(255 255 255 / 90%);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+}
+
+.ts-segmented .el-radio-button:active .el-radio-button__inner {
+  transform: scale(0.94);
+}
+
+/* macOS table card: airy header, soft row hover, glass selected feel */
+.ts-table-card {
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.ts-table-card .el-table__header-wrapper th {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ts-table-card .el-table__row:hover > td {
+  background-color: rgb(0 113 227 / 5%) !important;
+}

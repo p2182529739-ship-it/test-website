@@ -1,8 +1,12 @@
 .env
+.env.production
 __pycache__/
 *.pyc
 node_modules/
 dist/
+
+# Monaco AMD assets copied from node_modules by frontend/scripts/copy-monaco.mjs
+frontend/public/monaco/
 .venv/
 # Database backups
 *.dump
@@ -17,3 +21,14 @@ res.txt
 # Python cache
 __pycache__/
 *.pyc
+
+# Deployment artifacts
+deploy/
+*.tar.gz
+
+# Runtime uploads / local scratch
+backend/uploads/
+*.docx
+*all_need_code_gpt_ask.txt
+__pycache__/
+backend/tests/__pycache__/

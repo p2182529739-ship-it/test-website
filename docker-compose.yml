@@ -17,5 +17,9 @@ services:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+  # Programming auto-grading uses a separate Judge0 CE stack:
+  #   cd deploy/judge0 && sudo docker compose up -d
+  # Then set JUDGE0_ENABLED=true and JUDGE0_URL=http://localhost:2358
+  # See deploy/judge0/README.md and docs/编程题自动评测实施结果.md
 volumes:
   postgres_data:
