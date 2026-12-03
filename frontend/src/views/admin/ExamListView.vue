@@ -81,7 +81,7 @@
       <TsEmptyState
         v-if="!store.loading && store.items.length === 0"
         title="暂无考试"
-        description="从空白卷或导入 Word 开始组卷。"
+        description="从空白卷或导入 Excel 试卷开始组卷。"
         action-label="新建考试"
         @action="goCreate"
       />
@@ -133,7 +133,7 @@
                     <span v-else class="exam-list__muted">组织开放</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="考试窗口" min-width="148">
+                <el-table-column label="考试窗口" min-width="168">
                   <template #default="{ row: sitting }">
                     <div v-if="sitting.starts_at || sitting.ends_at" class="exam-list__window">
                       <span>{{ formatDateTimeShort(sitting.starts_at) }}</span>
@@ -143,30 +143,38 @@
                     <span v-else class="exam-list__muted">未设置</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="操作" width="260" align="right">
+                <el-table-column label="操作" width="132" align="right">
                   <template #default="{ row: sitting }">
                     <div class="exam-list__ops">
                       <el-button link type="primary" @click="goEdit(sitting.id)">
                         {{ sitting.status === 'DRAFT' ? '编辑' : '查看' }}
                       </el-button>
-                      <el-button
-                        v-if="sitting.status === 'DRAFT'"
-                        link
-                        type="success"
-                        @click="handlePublish(sitting)"
+                      <el-dropdown
+                        trigger="click"
+                        @command="(cmd: string) => handleMoreCommand(cmd, sitting)"
                       >
-                        发布
-                      </el-button>
-                      <el-button
-                        v-if="sitting.status === 'PUBLISHED'"
-                        link
-                        type="primary"
-                        @click="goScores(sitting.id)"
-                      >
-                        成绩
-                      </el-button>
-                      <el-button link type="primary" @click="openSittingDialog(sitting)">开新场次</el-button>
-                      <el-button link type="danger" @click="confirmDelete(sitting)">删除</el-button>
+                        <el-button link type="primary">更多</el-button>
+                        <template #dropdown>
+                          <el-dropdown-menu>
+                            <el-dropdown-item
+                              v-if="sitting.status === 'DRAFT'"
+                              command="publish"
+                            >
+                              发布
+                            </el-dropdown-item>
+                            <el-dropdown-item
+                              v-if="sitting.status === 'PUBLISHED'"
+                              command="scores"
+                            >
+                              学生成绩
+                            </el-dropdown-item>
+                            <el-dropdown-item command="sit">开新场次</el-dropdown-item>
+                            <el-dropdown-item command="delete" divided>
+                              <span class="exam-list__danger">删除</span>
+                            </el-dropdown-item>
+                          </el-dropdown-menu>
+                        </template>
+                      </el-dropdown>
                     </div>
                   </template>
                 </el-table-column>
@@ -229,7 +237,7 @@
             <span v-else class="exam-list__muted">单场</span>
           </template>
         </el-table-column>
-        <el-table-column label="考试窗口" width="148">
+        <el-table-column label="考试窗口" min-width="168">
           <template #default="{ row }">
             <div v-if="row.starts_at || row.ends_at" class="exam-list__window">
               <span>{{ formatDateTimeShort(row.starts_at) }}</span>
@@ -239,29 +247,23 @@
             <span v-else class="exam-list__muted">未设置</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="248" fixed="right" align="right">
+        <el-table-column label="操作" width="132" fixed="right" align="right">
           <template #default="{ row }">
             <div class="exam-list__ops">
               <el-button link type="primary" @click="goEdit(row.id)">
                 {{ row.status === 'DRAFT' ? '编辑' : '查看' }}
               </el-button>
-              <el-button
-                v-if="row.status === 'DRAFT'"
-                link
-                type="success"
-                @click="handlePublish(row)"
-              >
-                发布
-              </el-button>
-              <el-button link type="primary" @click="openSittingDialog(row)">开新场次</el-button>
-              <el-button link type="danger" @click="confirmDelete(row)">删除</el-button>
               <el-dropdown trigger="click" @command="(cmd: string) => handleMoreCommand(cmd, row)">
                 <el-button link type="primary">更多</el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
+                    <el-dropdown-item v-if="row.status === 'DRAFT'" command="publish">
+                      发布
+                    </el-dropdown-item>
+                    <el-dropdown-item command="sit">开新场次</el-dropdown-item>
                     <el-dropdown-item command="clone">克隆改卷</el-dropdown-item>
                     <template v-if="row.status === 'PUBLISHED'">
-                      <el-dropdown-item command="scores">学生成绩</el-dropdown-item>
+                      <el-dropdown-item divided command="scores">学生成绩</el-dropdown-item>
                       <el-dropdown-item command="grading">阅卷</el-dropdown-item>
                       <el-dropdown-item command="attempts">作答记录</el-dropdown-item>
                       <el-dropdown-item
@@ -271,6 +273,9 @@
                         公布成绩
                       </el-dropdown-item>
                     </template>
+                    <el-dropdown-item command="delete" divided>
+                      <span class="exam-list__danger">删除</span>
+                    </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -696,6 +701,14 @@ async function confirmDelete(exam: Exam): Promise<void> {
 }
 
 async function handleMoreCommand(command: string, exam: Exam): Promise<void> {
+  if (command === 'publish') {
+    await handlePublish(exam)
+    return
+  }
+  if (command === 'sit') {
+    openSittingDialog(exam)
+    return
+  }
   if (command === 'clone') {
     await handleClone(exam)
     return
@@ -714,6 +727,10 @@ async function handleMoreCommand(command: string, exam: Exam): Promise<void> {
   }
   if (command === 'publish-scores') {
     await handlePublishScores(exam)
+    return
+  }
+  if (command === 'delete') {
+    await confirmDelete(exam)
   }
 }
 
@@ -827,11 +844,25 @@ watch(
   width: 100%;
 
   :deep(.el-table__cell) {
-    vertical-align: top;
+    vertical-align: middle;
+  }
+
+  :deep(.el-table__body-wrapper) {
+    overflow-x: auto;
+  }
+
+  :deep(.el-table__fixed-right),
+  :deep(.el-table__fixed-right-patch) {
+    background: var(--ts-bg-card, #fff);
+    box-shadow: -8px 0 16px rgb(17 24 39 / 6%);
   }
 
   :deep(.el-table__fixed-right .el-table__cell) {
-    background: var(--el-bg-color);
+    background: var(--ts-bg-card, #fff);
+  }
+
+  :deep(.el-table__fixed-right::before) {
+    display: none;
   }
 
   :deep(.cell) {
@@ -863,28 +894,36 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 2px;
-  overflow: hidden;
+  min-width: 0;
   font-size: 13px;
+  line-height: 1.4;
+  color: var(--ts-text-regular, #374151);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .exam-list__window-sep {
   font-size: 11px;
-  color: var(--ts-text-muted, #999);
+  line-height: 1;
+  color: var(--ts-text-muted, #9ca3af);
 }
 
 .exam-list__ops {
   display: inline-flex;
   flex-wrap: nowrap;
-  gap: 0;
+  gap: 2px;
   justify-content: flex-end;
   align-items: center;
   white-space: nowrap;
 
   :deep(.el-button) {
     margin-left: 0;
-    padding: 0 4px;
+    height: 28px;
+    padding: 0 6px;
+  }
+
+  :deep(.el-dropdown) {
+    display: inline-flex;
+    vertical-align: middle;
   }
 }
 
